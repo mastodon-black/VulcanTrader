@@ -243,7 +243,10 @@ def _build_engine_config(strategy: Any, config: dict) -> dict:
         # and exited at its open) and `trailing_offset_unlevered` (the entry-candle trailing price
         # used trailing_stop_positive_offset, a leveraged profit ratio, as a price move).
         "custom_exit_lookahead": bool(legacy.get("custom_exit_lookahead", False)),
-        "trailing_offset_unlevered": bool(legacy.get("trailing_offset_unlevered", False)),
+        # 2026-12-17: the 11-06 trailing_offset_unlevered fix is reverted by DEFAULT (old reading kept unless a
+        # config sets `backtest_legacy.trailing_offset_unlevered: false`). Real paper trades of a 3x GainerRunner
+        # (0 trailing exits in 55) fit the old reading (trail would have fired in 4 of 44) not the fix (27 of 44).
+        "trailing_offset_unlevered": bool(legacy.get("trailing_offset_unlevered", True)),
         # Neither rust engine modelled liquidation before 2026-11-06: a 10x trade with a -99%
         # stop rode a 9% drop and recovered in the backtest, while paper (and live) were
         # liquidated at ~5%. Isolated Hyperliquid futures only (the formula is theirs).
@@ -261,7 +264,10 @@ def _build_engine_config(strategy: Any, config: dict) -> dict:
         # Default: the worst case on every candle that arms the trail, and ROI that can only be
         # reached past the arming level yields to the trailing stop. `intrabar_optimistic: true`
         # restores the old order.
-        "intrabar_optimistic": bool(legacy.get("intrabar_optimistic", False)),
+        # 2026-12-17: reverted by DEFAULT as well (`backtest_legacy.intrabar_optimistic: false` turns the fix back
+        # on). Replaying on 1-minute data the candles this rule booked as trailing stops, the ROI target traded
+        # first in ~99% of them (344 of 348, 364 of 369, 370 of 377 on three GainerRunners).
+        "intrabar_optimistic": bool(legacy.get("intrabar_optimistic", True)),
         # Exit settings live trading obeys and both rust engines used to ignore (2026-11-07): a strategy with
         # use_exit_signal = False got exit signals (and custom_exit) in backtests only, exit_profit_only's
         # profit floor never applied (TritonWave: exits only above +10% live, on every signal in backtests),

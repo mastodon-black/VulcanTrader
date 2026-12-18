@@ -682,7 +682,8 @@ class Backtesting:
                 # offset was booked as a +1.5% price move). `backtest_legacy:
                 # {"trailing_offset_unlevered": true}` restores the old price.
                 arm = abs(self.strategy.trailing_stop_positive_offset)
-                if not (self.config.get("backtest_legacy") or {}).get("trailing_offset_unlevered"):
+                # 2026-12-17: the old (unlevered) reading is the default again, see rust_backtest.py.
+                if not (self.config.get("backtest_legacy") or {}).get("trailing_offset_unlevered", True):
                     arm = arm / leverage
                 stop_rate = row[OPEN_IDX] * (
                     1
